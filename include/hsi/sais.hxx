@@ -33,6 +33,9 @@
 #include <limits>
 #include <ctime>
 
+
+namespace hsi {
+
 #ifdef __INTEL_COMPILER
 #pragma warning(disable : 383 981 1418)
 #endif
@@ -588,6 +591,8 @@ typedef typename std::iterator_traits<string_type>::value_type char_type;
 #ifdef _MSC_VER
 #pragma warning(pop)
 #endif
+
+} /* namespace hsi */
 
 #endif /* __cplusplus */
 #endif /* _SAIS_HXX */

@@ -34,6 +34,8 @@
 #include <algorithm>
 
 
+namespace hsi {
+
 // With the default block size (256), the data structure uses
 // (assuming ValueType = std::uint64_t) at most n bits. For
 // smaller ValueType it uses even less space.
@@ -364,5 +366,7 @@ struct rmq_tree {
       return ret_pos;
     }
 };
+
+} /* namespace hsi */
 
 #endif  // __RMQ_TREE_HPP_INCLUDED

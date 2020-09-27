@@ -34,6 +34,8 @@
 #include <algorithm>
 
 
+namespace hsi {
+
 // With the default block size (1024), the data
 // structure uses a little over n bytes.
 template<std::uint64_t block_size_log = 10,
@@ -127,5 +129,7 @@ struct byte_rank {
       delete[] m_count;
     }
 };
+
+} /* namespace hsi */
 
 #endif  // __BYTE_RANK_HPP_INCLUDED

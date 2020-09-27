@@ -31,11 +31,22 @@ include_directories(${COMMON_INCLUDES})
 set(SOURCE_FILES
         include/hsi/HybridSelfIndex.h
         src/HybridSelfIndex.cpp
-        include/hsi/wt_fbb.hpp)
+        include/hsi/wt_fbb.hpp
+        include/hsi/sais.hxx
+        include/hsi/compute_sa.hpp
+        include/hsi/byte_rank.hpp
+        include/hsi/rmq_tree.hpp
+        include/hsi/compute_lz77.hpp)
 
 include(ConfigRMQRMM)
 set(RMQRMM_LIB rmqrmm)
 set(LIBS ${LIBS} ${RMQRMM_LIB})
+
+find_library(SDSL_LIB sdsl REQUIRED)
+find_library(DIVSUFSORT_LIB divsufsort REQUIRED)
+find_library(DIVSUFSORT64_LIB divsufsort64 REQUIRED)
+set(SDSL_LIBS ${SDSL_LIB} ${DIVSUFSORT_LIB} ${DIVSUFSORT64_LIB})
+set(LIBS ${LIBS} ${SDSL_LIBS})
 
 add_library(hsi ${SOURCE_FILES})
 add_dependencies(hsi ${LIBS})

@@ -20,6 +20,8 @@
 #include <sdsl/io.hpp>
 
 
+namespace hsi {
+
 #define ADD_NAVIGATIONAL_BLOCK_HEADER  // minimally increases space but removes navigational queries, default: ON
 //#define SPARSE_SUPERBLOCK_MAPPING    // reduces the space at the cost of rank query slowdown, default: OFF
 #define ALLOW_VARIABLE_BLOCK_SIZE      // permits different blocks sizes, reduces time and space, default: ON
@@ -1859,5 +1861,7 @@ template<class t_bitvector, class t_rank, std::uint64_t t_bs_log, std::uint64_t 
 template<class t_bitvector, class t_rank, std::uint64_t t_bs_log, std::uint64_t t_sbs_log>
   const std::uint64_t wt_fbb<t_bitvector, t_rank, t_bs_log, t_sbs_log>::k_hyperblock_size = (1UL << 32);
 #endif
+
+} /* namespace hsi */
 
 #endif  // __WT_FBB_HPP_INCLUDED

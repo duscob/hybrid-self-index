@@ -1,5 +1,10 @@
 #include "hsi/HybridSelfIndex.h"
 
+using namespace hsi;
+using namespace sdsl;
+using namespace std;
+using namespace rmqrmm;
+
 bool HybridSelfIndex::TRACE = false;
 bool HybridSelfIndex::SHOW_SIZE = true;
 uint HybridSelfIndex::SAMPGC = SAMP_GC;

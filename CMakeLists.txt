@@ -1,3 +1,5 @@
+option(hsi_build_tools "Build all of hsi's tools." ON)
+
 
 cmake_minimum_required(VERSION 3.0)
 
@@ -49,4 +51,17 @@ set(SDSL_LIBS ${SDSL_LIB} ${DIVSUFSORT_LIB} ${DIVSUFSORT64_LIB})
 set(LIBS ${LIBS} ${SDSL_LIBS})
 
 add_library(hsi ${SOURCE_FILES})
-add_dependencies(hsi ${LIBS})
+target_link_libraries(hsi ${LIBS})
+set(LIBS ${LIBS} hsi)
+
+
+if (hsi_build_tools)
+    add_executable(computelz77_hi tool/compute_lz77.cpp)
+    target_link_libraries(computelz77_hi ${LIBS})
+
+    add_executable(build_hsi tool/build_hsi.cpp)
+    target_link_libraries(build_hsi ${LIBS})
+
+    add_executable(load_hsi tool/load_hsi.cpp)
+    target_link_libraries(load_hsi ${LIBS})
+endif ()

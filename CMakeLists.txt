@@ -28,3 +28,14 @@ set(COMMON_INCLUDES
 include_directories(${COMMON_INCLUDES})
 
 
+set(SOURCE_FILES
+        include/hsi/HybridSelfIndex.h
+        src/HybridSelfIndex.cpp
+        include/hsi/wt_fbb.hpp)
+
+include(ConfigRMQRMM)
+set(RMQRMM_LIB rmqrmm)
+set(LIBS ${LIBS} ${RMQRMM_LIB})
+
+add_library(hsi ${SOURCE_FILES})
+add_dependencies(hsi ${LIBS})

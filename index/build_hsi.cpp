@@ -1,4 +1,4 @@
-#include "HybridSelfIndex.h"
+#include "hsi/HybridSelfIndex.h"
 
 bool TRACE = false;			// true: print all details for console
 bool TEST = 0;			// true: apply exhaustive test

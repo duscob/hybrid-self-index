@@ -2,7 +2,7 @@
 #define HYBRIDSELFINDEX_H_
 
 #include <sdsl/suffix_arrays.hpp>
-#include <RMQRMM64.h>
+#include <rmqrmm/RMQRMM64.h>
 #include "wt_fbb.hpp"
 
 using namespace sdsl;

@@ -1,4 +1,4 @@
-#include "HybridSelfIndex.h"
+#include "hsi/HybridSelfIndex.h"
 
 bool HybridSelfIndex::TRACE = false;
 bool HybridSelfIndex::SHOW_SIZE = true;

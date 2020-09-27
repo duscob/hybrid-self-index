@@ -11,6 +11,9 @@ set(CMAKE_MODULE_PATH
         ${CMAKE_MODULE_PATH}
         ${PROJECT_SOURCE_DIR}/cmake)
 
+# Guard against in-source builds and bad build-type strings
+include(ConfigSafeGuards)
+
 
 #Global Setup
 set(CMAKE_CXX_STANDARD 11)

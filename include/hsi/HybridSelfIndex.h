@@ -87,7 +87,7 @@ private:
 	void buildPtrRMQonG(ulong *Source);
 
 	void buildFMI();
-	void readParsing(char *inputFile);
+	void readParsing(const char *inputFile);
 	void checkSymbols(uchar *seq);
 
 	void testPredecessor();
@@ -146,7 +146,7 @@ public:
 	// parserFile: filename of the LZ77 parser
 	// maxM: M value for the structure
 	// dirSaveLoad: folder where save/load the structure
-	HybridSelfIndex(char *parserFile, uint optM, char dirSaveLoad[300]);
+	HybridSelfIndex(const char *parserFile, uint optM, const char dirSaveLoad[300]);
 
 	// load the structure from dirSaveLoad
 	HybridSelfIndex(char dirSaveLoad[300]);

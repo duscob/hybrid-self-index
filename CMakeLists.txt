@@ -1,4 +1,5 @@
 option(hsi_build_tools "Build all of hsi's tools." ON)
+option(hsi_build_benchmarks "Build all of hsi's benchmarks." ON)
 
 
 cmake_minimum_required(VERSION 3.0)
@@ -18,7 +19,7 @@ include(ConfigSafeGuards)
 
 
 #Global Setup
-set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD 14)
 
 
 # Set common include folder for module
@@ -31,14 +32,14 @@ include_directories(${COMMON_INCLUDES})
 
 
 set(SOURCE_FILES
-        include/hsi/HybridSelfIndex.h
-        src/HybridSelfIndex.cpp
-        include/hsi/wt_fbb.hpp
-        include/hsi/sais.hxx
-        include/hsi/compute_sa.hpp
-        include/hsi/byte_rank.hpp
-        include/hsi/rmq_tree.hpp
-        include/hsi/compute_lz77.hpp)
+        ${PROJECT_SOURCE_DIR}/include/hsi/HybridSelfIndex.h
+        ${PROJECT_SOURCE_DIR}/src/HybridSelfIndex.cpp
+        ${PROJECT_SOURCE_DIR}/include/hsi/wt_fbb.hpp
+        ${PROJECT_SOURCE_DIR}/include/hsi/sais.hxx
+        ${PROJECT_SOURCE_DIR}/include/hsi/compute_sa.hpp
+        ${PROJECT_SOURCE_DIR}/include/hsi/byte_rank.hpp
+        ${PROJECT_SOURCE_DIR}/include/hsi/rmq_tree.hpp
+        ${PROJECT_SOURCE_DIR}/include/hsi/compute_lz77.hpp)
 
 include(ConfigRMQRMM)
 set(RMQRMM_LIB rmqrmm)
@@ -64,4 +65,14 @@ if (hsi_build_tools)
 
     add_executable(load_hsi tool/load_hsi.cpp)
     target_link_libraries(load_hsi ${LIBS})
+endif ()
+
+if (hsi_build_benchmarks)
+    include(ConfigGBenchmark)
+
+    find_library(GFLAGS_LIB gflags REQUIRED)
+    find_package(Threads)
+
+    add_executable(bm_build_items benchmark/bm_build_items.cpp)
+    target_link_libraries(bm_build_items "${GFLAGS_LIB};benchmark;${LIBS};")
 endif ()

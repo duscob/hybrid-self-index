@@ -149,7 +149,7 @@ public:
 	HybridSelfIndex(const char *parserFile, uint optM, const char dirSaveLoad[300]);
 
 	// load the structure from dirSaveLoad
-	HybridSelfIndex(char dirSaveLoad[300]);
+	HybridSelfIndex(const char dirSaveLoad[300]);
 
 	// writes in *nOcc the number of occurrences of the pattern *pat[0..m-1] allocating these in **occ.
 	void locate(uchar *pat, uint m, ulong *nOcc, ulong **occ);

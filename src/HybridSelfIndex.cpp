@@ -14,7 +14,7 @@ bool HybridSelfIndex::CREATE_FMI_TEST = false;
 uchar HybridSelfIndex::MIN_CHAR = '\1';
 uchar HybridSelfIndex::REPLACE_CHAR = '\n';
 
-HybridSelfIndex::HybridSelfIndex(char dirSaveLoad[300]){
+HybridSelfIndex::HybridSelfIndex(const char dirSaveLoad[300]){
 	double tLoad = getTime_ms();
 	{
 		strcpy(dirStore, dirSaveLoad);

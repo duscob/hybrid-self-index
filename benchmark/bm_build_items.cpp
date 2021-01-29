@@ -110,16 +110,22 @@ auto BM_BuildLZ77Parsing = [](benchmark::State &t_state, const auto &t_data_path
   t_state.counters["z"] = parsing.size();
 };
 
-auto BM_BuildHSIndex = [](benchmark::State &t_state, const auto &t_parser_filename, auto t_m, const auto &t_out_dir) {
+auto BM_BuildHSIndex = [](benchmark::State &t_state, const auto &t_parser_filename, const auto &t_out_dir) {
+  std::size_t m = t_state.range(0); // Sampling size
+
+  auto out_dir = t_out_dir + std::to_string(m) + "_";
+
   hsi::HybridSelfIndex *idx = nullptr;
   for (auto _ : t_state) {
     if (idx != nullptr) { delete idx; }
 
-    idx = new hsi::HybridSelfIndex(t_parser_filename, t_m, t_out_dir);
+    idx = new hsi::HybridSelfIndex(t_parser_filename, m, out_dir.c_str());
   }
 
   // Store HSI
   idx->saveStructure();
+
+  delete idx;
 
   SetupDefaultCounters(t_state);
 };
@@ -143,8 +149,10 @@ int main(int argc, char **argv) {
     benchmark::RegisterBenchmark("BuildLZ77Parsing", BM_BuildLZ77Parsing, data_path, parser_filename);
   }
 
-  if (!file_exists(hsi_filename) || FLAGS_rebuild) {
-    benchmark::RegisterBenchmark("BuildHSIdx", BM_BuildHSIndex, parser_filename, FLAGS_m, out_dir);
+  if (!file_exists("8_" + hsi_filename) || FLAGS_rebuild) {
+    benchmark::RegisterBenchmark("BuildHSIdx", BM_BuildHSIndex, parser_filename, out_dir)
+        ->RangeMultiplier(2)
+        ->Range(4, 32);
   }
 
   benchmark::Initialize(&argc, argv);

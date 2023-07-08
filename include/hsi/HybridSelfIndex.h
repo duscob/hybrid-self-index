@@ -2,12 +2,11 @@
 #define HYBRIDSELFINDEX_H_
 
 #include <sdsl/suffix_arrays.hpp>
-#include <RMQRMM64.h>
+#include <rmqrmm/RMQRMM64.h>
 #include "wt_fbb.hpp"
 
-using namespace sdsl;
-using namespace std;
-using namespace rmqrmm;
+
+namespace hsi {
 
 #ifndef SIGMA
 #define SIGMA 256
@@ -48,8 +47,8 @@ private:
 	//========================================================================
 	// Structures to mapping from/to the phrase boundaries between Txt and fTxt (Tables stored with Gap-Encoding):
 
-	bit_vector_il<512> BL_il;
-	bit_vector_il<512>::rank_1_type rankBL;
+	sdsl::bit_vector_il<512> BL_il;
+	sdsl::bit_vector_il<512>::rank_1_type rankBL;
 
 	uint nSamP;			// numbers of sampled positions of PhraT and PhraFT
 
@@ -70,14 +69,14 @@ private:
 	uint *LOOKUP_X;		// lookup Table for X
 	uint *COUNT_X;		// counters associated to LOOKUP_X
 	uint nSampX;		// this is the final length of the tables LOOKUP_X and COUNT_X (N_LOOKUP/2 <= nSampX <= N_LOOKUP)
-	RMQRMM64 *rmqY;		// Range Maximal Query structure on Y coordinate of sources
+	rmqrmm::RMQRMM64 *rmqY;		// Range Maximal Query structure on Y coordinate of sources
 
 	ulong *Pr;			// Table (of length nG) of pointers to the phrase identifier, stored explicitly in nG*lgZ bits
 
 	ulong *Src;			// Array of length nG that stores the position in G of the source for each phrase, stored explicitly in nG*lgNG bits
 
 	//========================================================================
-	csa_wt<wt_fbb<hyb_vector<> >, S_SA, S_ISA> FMI;  			// FMI of the filtered text
+    sdsl::csa_wt<hsi::wt_fbb<sdsl::hyb_vector<> >, S_SA, S_ISA> FMI;  			// FMI of the filtered text
 
 	//========================================================================
 
@@ -88,7 +87,7 @@ private:
 	void buildPtrRMQonG(ulong *Source);
 
 	void buildFMI();
-	void readParsing(char *inputFile);
+	void readParsing(const char *inputFile);
 	void checkSymbols(uchar *seq);
 
 	void testPredecessor();
@@ -142,15 +141,15 @@ public:
 	uint lgZ;
 
 	// FMI of the original text. It is created only if it want to test the index, that is when CREATE_FMI_TEST=true
-	csa_wt<wt_fbb<hyb_vector<> >, 32, 32> FMI_TEST;
+    sdsl::csa_wt<wt_fbb<sdsl::hyb_vector<> >, 32, 32> FMI_TEST;
 
 	// parserFile: filename of the LZ77 parser
 	// maxM: M value for the structure
 	// dirSaveLoad: folder where save/load the structure
-	HybridSelfIndex(char *parserFile, uint optM, char dirSaveLoad[300]);
+	HybridSelfIndex(const char *parserFile, uint optM, const char dirSaveLoad[300]);
 
 	// load the structure from dirSaveLoad
-	HybridSelfIndex(char dirSaveLoad[300]);
+	HybridSelfIndex(const char dirSaveLoad[300]);
 
 	// writes in *nOcc the number of occurrences of the pattern *pat[0..m-1] allocating these in **occ.
 	void locate(uchar *pat, uint m, ulong *nOcc, ulong **occ);
@@ -167,5 +166,7 @@ public:
 
 	virtual ~HybridSelfIndex();
 };
+
+} /* namespace hsi */
 
 #endif /* HYBRIDSELFINDEX_H_ */

@@ -37,6 +37,8 @@
 #include "sais.hxx"
 
 
+namespace hsi {
+
 template<typename char_type,
   typename text_offset_type>
 void compute_sa(
@@ -65,5 +67,7 @@ void compute_sa(
     std::uint64_t *sa) {
   saisxx((const unsigned char *)text, (long *)sa, (long)text_length);
 }
+
+} /* namespace hsi */
 
 #endif  // __COMPUTE_SA_HPP_INCLUDED

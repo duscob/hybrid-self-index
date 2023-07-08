@@ -17,7 +17,7 @@
 #include <fstream>
 #include <math.h>
 
-#include "compute_lz77.hpp"
+#include "hsi/compute_lz77.hpp"
 
 #ifndef W64 // 8 Bytes
 #define W64 64
@@ -201,7 +201,7 @@ int main(int argc, char **argv) {
     std::vector<pair_type> parsing;
     fprintf(stderr, "  Compute LZ77... ");
     long double start = wclock();
-    compute_lz77(text, text_length, parsing);
+    hsi::compute_lz77(text, text_length, parsing);
     long double elapsed = wclock() - start;
     fprintf(stderr, "%.2Lfs, ", elapsed);
     fprintf(stderr, "z = %lu, ", parsing.size());

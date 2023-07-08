@@ -1,4 +1,8 @@
-#include "HybridSelfIndex.h"
+#include "hsi/HybridSelfIndex.h"
+
+using std::cout;
+using std::endl;
+using std::string;
 
 bool TRACE = false;			// true: print all details for console
 bool TEST = 0;			// true: apply exhaustive test
@@ -10,7 +14,7 @@ typedef struct {
 	char parserFile[400];	// file with the parser
 	char prefixStore[300];	// directory to save/load the data structure
 
-	HybridSelfIndex *index;
+	hsi::HybridSelfIndex *index;
 
 	ulong* patt;			// data structure are for test and experiments
 } ParProg;
@@ -42,9 +46,9 @@ int main(int argc, char *argv[]) {
 		exit(1);
 	}
 
-	HybridSelfIndex::TRACE = TRACE;
-	HybridSelfIndex::CREATE_FMI_TEST = TEST;
-	HybridSelfIndex::SHOW_SIZE = true;
+	hsi::HybridSelfIndex::TRACE = TRACE;
+	hsi::HybridSelfIndex::CREATE_FMI_TEST = TEST;
+	hsi::HybridSelfIndex::SHOW_SIZE = true;
 
 	strcpy(par->parserFile, argv[1]);
 	par->M = atoi(argv[2]);
@@ -57,14 +61,14 @@ int main(int argc, char *argv[]) {
 	cout << "FMI(T') Sampling; S_SA    : " << S_SA << ", S_ISA: " << S_ISA << endl << endl;
 
 	// Building gthe Index ...
-	par->index = new HybridSelfIndex(par->parserFile, par->M, par->prefixStore);
+	par->index = new hsi::HybridSelfIndex(par->parserFile, par->M, par->prefixStore);
 
 	// saving the index ...
 	par->index->saveStructure();
 	par->index->~HybridSelfIndex();
 
-	if(TEST && HybridSelfIndex::CREATE_FMI_TEST){
-		par->index = new HybridSelfIndex(par->prefixStore);
+	if(TEST && hsi::HybridSelfIndex::CREATE_FMI_TEST){
+		par->index = new hsi::HybridSelfIndex(par->prefixStore);
 		par->n = par->index->n;
 
 		// load FMI_TEST ...
@@ -83,7 +87,7 @@ int main(int argc, char *argv[]) {
 			exit(1);
 		}
 
-		string substr = sdsl::extract(par->index->FMI_TEST, 0, 10);
+		std::string substr = sdsl::extract(par->index->FMI_TEST, 0, 10);
 		cout << "T[0..10] : " << substr << endl;
 
 		cout << "Running test locate().." << endl;
@@ -108,7 +112,7 @@ void testExtract(ParProg *par){
 	uchar *A;
 	ulong i, sp, t;
 	uint m, Max = 4*par->index->M;
-	string substr;
+	std::string substr;
 
 	for (m=5; m<Max; m*=2){
 		cout << " ... Extracting patterns for m = " << m << endl;
@@ -136,7 +140,7 @@ void testLocate(ParProg *par){
 	uint m;
 	ulong i, t, nOccHI, *occ, nOccTest, *A = nullptr;
 	//ulong phra;
-	bit_vector B_TEST(par->n, 0);
+	sdsl::bit_vector B_TEST(par->n, 0);
 
 	par->patt = new ulong[N_REP];
 	//TRACE = 1;
@@ -152,7 +156,7 @@ void testLocate(ParProg *par){
 			//if (t==2666)
 			//	TRACE = 1;//cout<<"";
 
-			string query = sdsl::extract(par->index->FMI_TEST, par->patt[t], par->patt[t]+m-1);
+			std::string query = sdsl::extract(par->index->FMI_TEST, par->patt[t], par->patt[t]+m-1);
 			size_t occs = sdsl::count(par->index->FMI_TEST, query.begin(), query.begin()+m);
 			nOccTest=0;
 			if (occs){
@@ -237,13 +241,13 @@ void createPatterns(ParProg *par, uint m, bool avoidPattEq){
 	bool foundI;
 	int LOWER = 32;
 	int BIGER = 255;
-	string str;
+	std::string str;
 
 	//cout << "creating random patterns of legth " << m << endl;
 	if (m==1){
 		for (k=0; k<N_REP; k++){
 			j = rand() % (par->n-2);
-			string str = sdsl::extract(par->index->FMI_TEST, j, j+1);
+			std::string str = sdsl::extract(par->index->FMI_TEST, j, j+1);
 			while ((int)(str[0]) < LOWER || (int)(str[0]) > BIGER)
 				j = rand() % (par->n-2);
 

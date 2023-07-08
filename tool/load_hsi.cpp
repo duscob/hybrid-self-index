@@ -1,4 +1,8 @@
-#include "HybridSelfIndex.h"
+#include "hsi/HybridSelfIndex.h"
+
+using std::cout;
+using std::endl;
+using std::string;
 
 bool TRACE_L = false;		// true: print all details for console
 bool TEST_IND = false;		// true: apply exhaustive test
@@ -16,7 +20,7 @@ typedef struct {
 	char dirPatt[300];		// directory to read the patterns
 	char prefixResult[300];	// Prefix name of results files in the experiments (folder/prefix)
 
-	HybridSelfIndex *index;
+	hsi::HybridSelfIndex *index;
 
 	uchar** patt;			// data structure are for test and experiments
 } ParProgL;
@@ -46,8 +50,8 @@ int main(int argc, char *argv[]) {
 		exit(1);
 	}
 
-	HybridSelfIndex::TRACE = false;
-	HybridSelfIndex::SHOW_SIZE = true;
+	hsi::HybridSelfIndex::TRACE = false;
+	hsi::HybridSelfIndex::SHOW_SIZE = true;
 
 	strcpy(par->prefixStore, "");
 	strcpy(par->prefixResult, "");
@@ -65,7 +69,7 @@ int main(int argc, char *argv[]) {
 	cout << "MAX_M: " << MAX_M << endl;
 	cout << "REPET: " << REPET << endl;
 
-	par->index = new HybridSelfIndex(par->prefixStore);
+	par->index = new hsi::HybridSelfIndex(par->prefixStore);
 
 	par->n = par->index->n;
 	par->M = par->index->M;
@@ -130,8 +134,8 @@ void loadPatterns(ParProgL *par, uint m){
 	par->patt = new uchar*[REPET];
 
 	uint i, j;
-	string line;
-	ifstream input (filePatt);
+	std::string line;
+	std::ifstream input (filePatt);
 	assert(input.good()); 				// check open
 	if (input.is_open()){
 		i = 0;
@@ -171,9 +175,9 @@ void runExperimentLocate(ParProgL *par, uint m){
 
 	for (k=0; k<REPET; k++){
 		//cout << "k=" << k << endl;
-		t = getTime_ms();
+		t = rmqrmm::getTime_ms();
 		par->index->locate(par->patt[k], m, &nOcc, &occ);
-		t = getTime_ms() - t;
+		t = rmqrmm::getTime_ms() - t;
 		avgTime += t/(double)REPET;
 		avgnOcc += nOcc;
 		if (nOcc)
@@ -211,9 +215,9 @@ void runExperimentExtract(ParProgL *par, uint m){
 
 	for (k=0; k<REPET; k++){
 		randPos = rand() % (par->n-m-2);
-		t = getTime_ms();
+		t = rmqrmm::getTime_ms();
 		par->index->extract(randPos, m, &A);
-		t = getTime_ms() - t;
+		t = rmqrmm::getTime_ms() - t;
 		avgTime += t/(double)REPET;
 	}
 	cout << "Average CPU time for extract() : " << avgTime*1000.0 << " Microseconds" << endl;
@@ -254,7 +258,7 @@ void testExtractLoad(ParProgL *par){
 	uchar *A;
 	ulong i, t, randPos;
 	uint m, Max = 100;
-	string substr;
+	std::string substr;
 
 	for (m=5; m<Max; m+=5){
 		cout << " ...testing patterns for m = " << m << endl;
@@ -282,7 +286,7 @@ void testLocateLoad(ParProgL *par){
 	ulong *A = nullptr;
 	ulong i, t, nOcc, *occ, nPry, randPos;
 	uint m;
-	bit_vector B_TEST(par->n+1, 0);
+	sdsl::bit_vector B_TEST(par->n+1, 0);
 
 	//for (m=par->index->M/3; m<=4*par->M; m*=par->index->M/2){
 	for (m=par->index->M/3; m<=3*par->M; m+=par->index->M/3){

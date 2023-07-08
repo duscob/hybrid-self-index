@@ -1,4 +1,9 @@
-#include "HybridSelfIndex.h"
+#include "hsi/HybridSelfIndex.h"
+
+using namespace hsi;
+using namespace sdsl;
+using namespace std;
+using namespace rmqrmm;
 
 bool HybridSelfIndex::TRACE = false;
 bool HybridSelfIndex::SHOW_SIZE = true;
@@ -9,7 +14,7 @@ bool HybridSelfIndex::CREATE_FMI_TEST = false;
 uchar HybridSelfIndex::MIN_CHAR = '\1';
 uchar HybridSelfIndex::REPLACE_CHAR = '\n';
 
-HybridSelfIndex::HybridSelfIndex(char dirSaveLoad[300]){
+HybridSelfIndex::HybridSelfIndex(const char dirSaveLoad[300]){
 	double tLoad = getTime_ms();
 	{
 		strcpy(dirStore, dirSaveLoad);
@@ -28,7 +33,7 @@ HybridSelfIndex::HybridSelfIndex(char dirSaveLoad[300]){
 	cout << "====================================================" << endl << endl;
 }
 
-HybridSelfIndex::HybridSelfIndex(char *parserFile, uint optM, char dirSaveLoad[300]) {
+HybridSelfIndex::HybridSelfIndex(const char *parserFile, uint optM, const char dirSaveLoad[300]) {
 	double tConst = getTime_ms();
 	{
 		strcpy(dirStore, dirSaveLoad);
@@ -798,7 +803,7 @@ void HybridSelfIndex::buildFMI(){
 }
 
 // Read the modified LZ77 parsing, in which we have forced to that every phrase do not split in two documents.
-void HybridSelfIndex::readParsing(char *parserFile){
+void HybridSelfIndex::readParsing(const char *parserFile){
 	ulong i, j, k, pos, len, x;
 	ifstream is(parserFile, ios::binary);
 

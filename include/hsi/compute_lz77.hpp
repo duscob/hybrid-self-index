@@ -40,6 +40,8 @@
 #include "rmq_tree.hpp"
 
 
+namespace hsi {
+
 // Excluding the output parsing, but including
 // the input text, the function uses 3.128n +
 // sizeof(text_offset_type) bytes, e.g., assuming
@@ -172,5 +174,7 @@ void compute_lz77(
   delete[] bwt;
   delete[] sa;
 }
+
+} /* namespace hsi */
 
 #endif  // __COMPUTE_LZ77_HPP_INCLUDED

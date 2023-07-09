@@ -15,6 +15,8 @@ DEFINE_string(patterns, "", "Patterns file. (MANDATORY)");
 DEFINE_string(data_dir, "./", "Data directory.");
 DEFINE_string(data_name, "data", "Data file basename.");
 DEFINE_bool(print_result, false, "Execute benchmark that print results per index.");
+DEFINE_int32(min_m, 4, "Minimum parameter M for HSIndex.");
+DEFINE_int32(max_m, 32, "Maximum parameter M for HSIndex.");
 
 void SetupDefaultCounters(benchmark::State &t_state) {
   t_state.counters["Collection_Size(bytes)"] = 0;
@@ -37,7 +39,7 @@ static void BM_WarmUp(benchmark::State &t_state) {
 BENCHMARK(BM_WarmUp);
 
 auto BM_QueryLocate =
-    [](benchmark::State &t_state, auto &t_idx_dir, const auto &t_patterns, auto t_seq_size) {
+    [](benchmark::State &t_state, const auto &t_idx_dir, const auto &t_patterns, auto t_seq_size) {
       std::size_t m = t_state.range(0); // Sampling size
       auto idx_dir = t_idx_dir + std::to_string(m) + "_";
       hsi::HybridSelfIndex idx(idx_dir.c_str());
@@ -46,18 +48,13 @@ auto BM_QueryLocate =
 
       for (auto _ : t_state) {
         total_occs = 0;
-        for (auto pattern: t_patterns) {
-          auto m = pattern.size();
-          uchar *pat = new uchar[m];
-          strncpy((char *) pat, pattern.c_str(), m);
-
+        for (const auto &pattern : t_patterns) {
           ulong n_occs;
           ulong *occs = nullptr;
-          idx.locate(pat, m, &n_occs, &occs);
+          idx.locate((uchar *) pattern.c_str(), pattern.size(), &n_occs, &occs);
 
           total_occs += n_occs;
           delete[] occs;
-          delete[] pat;
         }
       }
 
@@ -75,7 +72,11 @@ auto BM_QueryLocate =
     };
 
 auto BM_PrintQueryLocate =
-    [](benchmark::State &t_state, const auto &t_idx_name, const auto &t_idx_dir, const auto &t_patterns, auto t_seq_size) {
+    [](benchmark::State &t_state,
+       const auto &t_idx_name,
+       const auto &t_idx_dir,
+       const auto &t_patterns,
+       auto t_seq_size) {
       std::size_t m = t_state.range(0); // Sampling size
       auto idx_dir = t_idx_dir + std::to_string(m) + "_";
       hsi::HybridSelfIndex idx(idx_dir.c_str());
@@ -89,17 +90,12 @@ auto BM_PrintQueryLocate =
       for (auto _ : t_state) {
         std::ofstream out(output_filename);
         total_occs = 0;
-        for (auto pattern: t_patterns) {
-          auto m = pattern.size();
-          uchar *pat = new uchar[m + 1];
-          strncpy((char *) pat, pattern.c_str(), m);
-          pat[m] = '\0';
-
-          out << pat << std::endl;
+        for (const auto &pattern : t_patterns) {
+          out << pattern << std::endl;
 
           ulong n_occs;
           ulong *occs = nullptr;
-          idx.locate(pat, m, &n_occs, &occs);
+          idx.locate((uchar *) pattern.c_str(), pattern.size(), &n_occs, &occs);
 
           total_occs += n_occs;
 
@@ -109,7 +105,6 @@ auto BM_PrintQueryLocate =
           }
 
           delete[] occs;
-          delete[] pat;
         }
       }
 
@@ -164,7 +159,7 @@ int main(int argc, char **argv) {
   std::string index_name = "hsi";
   benchmark::RegisterBenchmark(index_name.c_str(), BM_QueryLocate, idx_dir, patterns, coll_size)
       ->RangeMultiplier(2)
-      ->Range(4, 32);
+      ->Range(FLAGS_min_m, FLAGS_max_m);
 
   std::string print_bm_prefix = "Print-";
   if (FLAGS_print_result) {
@@ -172,7 +167,7 @@ int main(int argc, char **argv) {
     benchmark::RegisterBenchmark(
         print_bm_name.c_str(), BM_PrintQueryLocate, index_name, idx_dir, patterns, coll_size)
         ->RangeMultiplier(2)
-        ->Range(4, 32);
+        ->Range(FLAGS_min_m, FLAGS_max_m);
   }
 
   benchmark::Initialize(&argc, argv);

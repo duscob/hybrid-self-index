@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstring>
 #include <sys/stat.h>
+#include <memory>
 
 #include <gflags/gflags.h>
 
@@ -16,8 +17,8 @@
 #include <hsi/HybridSelfIndex.h>
 
 DEFINE_string(data, "", "Data file. (MANDATORY)");
-DEFINE_bool(rebuild, false, "Rebuild all the items.");
-DEFINE_int32(m, 8, "Parameter M for HSIndex.");
+DEFINE_int32(min_m, 4, "Minimum parameter M for HSIndex.");
+DEFINE_int32(max_m, 32, "Maximum parameter M for HSIndex.");
 
 #ifndef W64 // 8 Bytes
 #define W64 64
@@ -51,9 +52,9 @@ static void BM_WarmUp(benchmark::State &t_state) {
 }
 BENCHMARK(BM_WarmUp);
 
-FILE *file_open(std::string filename, std::string mode);
+FILE *file_open(const std::string &filename, const std::string &mode);
 
-uint64_t file_size(std::string filename);
+uint64_t file_size(const std::string &filename);
 
 inline bool file_exists(const std::string &name);
 
@@ -61,7 +62,7 @@ template<typename value_type>
 void read_from_file(value_type *dest, uint64_t length, FILE *f);
 
 template<typename value_type>
-void read_from_file(value_type *dest, uint64_t length, std::string fname);
+void read_from_file(value_type *dest, uint64_t length, const std::string &fname);
 
 template<typename char_type, typename text_offset_type>
 void store_lz77(std::vector<std::pair<text_offset_type, text_offset_type> > &parsing, ulong nT, char *fileStore);
@@ -76,7 +77,7 @@ auto BM_BuildLZ77Parsing = [](benchmark::State &t_state, const auto &t_data_path
   std::vector<pair_type> parsing;
 
   for (auto _ : t_state) {
-    if (text != nullptr) { delete[] text; }
+    delete[] text;
 
     text_length = file_size(t_data_path);
     text = new char_type[text_length];
@@ -93,7 +94,7 @@ auto BM_BuildLZ77Parsing = [](benchmark::State &t_state, const auto &t_data_path
   store_lz77<char_type, text_offset_type>(parsing, text_length, fileStore);
 
   // Verify parsing.
-  char_type *decoded_text = decode_lz77<char_type, text_offset_type>(text_length, parsing);
+  auto *decoded_text = decode_lz77<char_type, text_offset_type>(text_length, parsing);
   if (!std::equal(text, text + text_length, decoded_text)) {
     fprintf(stderr, "FAILED!\n");
     std::exit(EXIT_FAILURE);
@@ -115,17 +116,12 @@ auto BM_BuildHSIndex = [](benchmark::State &t_state, const auto &t_parser_filena
 
   auto out_dir = t_out_dir + std::to_string(m) + "_";
 
-  hsi::HybridSelfIndex *idx = nullptr;
   for (auto _ : t_state) {
-    if (idx != nullptr) { delete idx; }
+    auto idx = std::make_unique<hsi::HybridSelfIndex>(t_parser_filename, m, out_dir.c_str());
 
-    idx = new hsi::HybridSelfIndex(t_parser_filename, m, out_dir.c_str());
+    // Store HSI
+    idx->saveStructure();
   }
-
-  // Store HSI
-  idx->saveStructure();
-
-  delete idx;
 
   SetupDefaultCounters(t_state);
 };
@@ -145,14 +141,14 @@ int main(int argc, char **argv) {
   std::string hsi_filename = "selfHI.hsi";
   char out_dir[] = "./";
 
-  if (!file_exists(parser_filename) || FLAGS_rebuild) {
+  if (!file_exists(parser_filename)) {
     benchmark::RegisterBenchmark("BuildLZ77Parsing", BM_BuildLZ77Parsing, data_path, parser_filename);
   }
 
-  if (!file_exists("8_" + hsi_filename) || FLAGS_rebuild) {
+  if (!file_exists("8_" + hsi_filename)) {
     benchmark::RegisterBenchmark("BuildHSIdx", BM_BuildHSIndex, parser_filename, out_dir)
         ->RangeMultiplier(2)
-        ->Range(4, 32);
+        ->Range(FLAGS_min_m, FLAGS_max_m);
   }
 
   benchmark::Initialize(&argc, argv);
@@ -166,16 +162,16 @@ inline bool file_exists(const std::string &name) {
   return (stat(name.c_str(), &buffer) == 0);
 }
 
-FILE *file_open(std::string filename, std::string mode) {
+FILE *file_open(const std::string &filename, const std::string &mode) {
   FILE *f = fopen(filename.c_str(), mode.c_str());
-  if (f == NULL) {
+  if (f == nullptr) {
     perror(filename.c_str());
     std::exit(EXIT_FAILURE);
   }
   return f;
 }
 
-uint64_t file_size(std::string filename) {
+uint64_t file_size(const std::string &filename) {
   FILE *f = file_open(filename, "r");
   fseek(f, 0, SEEK_END);
   long size = ftell(f);
@@ -197,7 +193,7 @@ void read_from_file(value_type *dest, uint64_t length, FILE *f) {
 }
 
 template<typename value_type>
-void read_from_file(value_type *dest, uint64_t length, std::string fname) {
+void read_from_file(value_type *dest, uint64_t length, const std::string &fname) {
   FILE *f = file_open(fname, "r");
   read_from_file<value_type>(dest, length, f);
   fclose(f);
@@ -213,7 +209,7 @@ void setNum64(ulong *A, ulong ini, uint len, ulong x) {
     myMask = ~0ul >> (j + len - W64);
     A[i + 1] = (A[i + 1] & myMask) | (x << (WW64 - j - len));
   } else {
-    ulong myMask = (~0ul >> j) ^(~0ul << (W64 - j - len)); // XOR: 1^1=0^0=0; 0^1=1^0=1
+    ulong myMask = (~0ul >> j) ^ (~0ul << (W64 - j - len)); // XOR: 1^1=0^0=0; 0^1=1^0=1
     A[i] = (A[i] & myMask) | (x << (W64 - j - len));
   }
 }
@@ -243,20 +239,20 @@ void store_lz77(std::vector<std::pair<text_offset_type, text_offset_type> > &par
   ulong size_ARR_POS = n_phrases * lg_n / (8 * sizeof(ulong));        // number of (ulong) cells for ARR_POS
   if ((n_phrases * lg_n) % (8 * sizeof(ulong)))
     size_ARR_POS++;
-  ulong *ARR_POS = new ulong[size_ARR_POS];
+  auto ARR_POS = std::make_unique<ulong[]>(size_ARR_POS);
 
   ulong size_ARR_LEN = n_phrases * lg_len / (8 * sizeof(ulong));
   if ((n_phrases * lg_len) % (8 * sizeof(ulong)))
     size_ARR_LEN++;
-  ulong *ARR_LEN = new ulong[size_ARR_LEN];
+  auto ARR_LEN = std::make_unique<ulong[]>(size_ARR_LEN);
 
   fprintf(stderr, "\n\nStoring Dictionary of %lu phrases\n", n_phrases);
 
   for (i = 0; i < n_phrases; ++i) {
     pos = parsing[i].first;
     len = parsing[i].second;
-    setNum64(ARR_POS, (ulong) i * lg_n, lg_n, pos);
-    setNum64(ARR_LEN, (ulong) i * lg_len, lg_len, len);
+    setNum64(ARR_POS.get(), (ulong) i * lg_n, lg_n, pos);
+    setNum64(ARR_LEN.get(), (ulong) i * lg_len, lg_len, len);
     //fprintf(stderr, "(%lu, %lu) ", pos, len);
   }
 
@@ -268,8 +264,8 @@ void store_lz77(std::vector<std::pair<text_offset_type, text_offset_type> > &par
   os.write((const char *) &n_phrases, sizeof(uint64_t));    // number of factors
   os.write((const char *) &lg_n, sizeof(uint));
   os.write((const char *) &lg_len, sizeof(uint));
-  os.write((const char *) ARR_POS, size_ARR_POS * sizeof(ulong));
-  os.write((const char *) ARR_LEN, size_ARR_LEN * sizeof(ulong));
+  os.write((const char *) ARR_POS.get(), size_ARR_POS * sizeof(ulong));
+  os.write((const char *) ARR_LEN.get(), size_ARR_LEN * sizeof(ulong));
   os.close();
 }
 

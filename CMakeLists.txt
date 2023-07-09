@@ -1,12 +1,10 @@
-option(hsi_build_tools "Build all of hsi's tools." ON)
-option(hsi_build_benchmarks "Build all of hsi's benchmarks." ON)
-
-
 cmake_minimum_required(VERSION 3.10)
-
 
 #Project Information
 project(hsi)
+
+option(HSI_ENABLE_TOOLS "Enable tools of the ${PROJECT_NAME} project." ON)
+option(HSI_ENABLE_BENCHMARKS "Enable benchmarks of the ${PROJECT_NAME} project." ON)
 
 
 # Location of internal cmake modules
@@ -65,7 +63,7 @@ target_link_libraries(hsi ${LIBS})
 
 list(APPEND LIBS hsi)
 
-if (hsi_build_tools)
+if (HSI_ENABLE_TOOLS)
     add_executable(computelz77_hi tool/compute_lz77.cpp)
     target_link_libraries(computelz77_hi ${LIBS})
 
@@ -76,7 +74,8 @@ if (hsi_build_tools)
     target_link_libraries(load_hsi ${LIBS})
 endif ()
 
-if (hsi_build_benchmarks)
+
+if (HSI_ENABLE_BENCHMARKS)
     include(ConfigGBenchmark)
 
     find_library(GFLAGS_LIB gflags REQUIRED)

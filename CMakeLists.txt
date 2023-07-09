@@ -76,14 +76,22 @@ endif ()
 
 
 if (HSI_ENABLE_BENCHMARKS)
-    include(ConfigGBenchmark)
+    set(benchmark_LIBS ${LIBS})
+
+    find_package(benchmark 1.6)
+    if (NOT benchmark_FOUND)
+        include(ConfigGBenchmark)
+    endif ()
+    list(APPEND benchmark_LIBS benchmark::benchmark benchmark::benchmark_main)
 
     find_library(GFLAGS_LIB gflags REQUIRED)
+    list(APPEND benchmark_LIBS ${GFLAGS_LIB})
     find_package(Threads)
+    list(APPEND benchmark_LIBS ${CMAKE_THREAD_LIBS_INIT})
 
     add_executable(bm_build_items benchmark/bm_build_items.cpp)
-    target_link_libraries(bm_build_items "${GFLAGS_LIB};benchmark;${LIBS};")
+    target_link_libraries(bm_build_items "${benchmark_LIBS}")
 
     add_executable(bm_locate benchmark/bm_locate.cpp)
-    target_link_libraries(bm_locate "${GFLAGS_LIB};benchmark;${LIBS};")
+    target_link_libraries(bm_locate "${benchmark_LIBS}")
 endif ()

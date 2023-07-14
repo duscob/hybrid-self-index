@@ -115,6 +115,11 @@ auto BM_BuildHSIndex = [](benchmark::State &t_state, const auto &t_parser_filena
   std::size_t m = t_state.range(0); // Sampling size
 
   auto out_dir = t_out_dir + std::to_string(m) + "_";
+  std::string hsi_filename = "selfHI.hsi";
+  if (!file_exists(t_out_dir + hsi_filename)) {
+    t_state.SkipWithMessage("Previously build!");
+    return;
+  }
 
   for (auto _ : t_state) {
     auto idx = std::make_unique<hsi::HybridSelfIndex>(t_parser_filename, m, out_dir.c_str());
@@ -138,18 +143,15 @@ int main(int argc, char **argv) {
 
   std::string data_path = FLAGS_data;
   char parser_filename[] = "parser.lz77";
-  std::string hsi_filename = "selfHI.hsi";
   char out_dir[] = "./";
 
   if (!file_exists(parser_filename)) {
-    benchmark::RegisterBenchmark("BuildLZ77Parsing", BM_BuildLZ77Parsing, data_path, parser_filename);
+    benchmark::RegisterBenchmark("LZ77-Parsing", BM_BuildLZ77Parsing, data_path, parser_filename);
   }
 
-  if (!file_exists("8_" + hsi_filename)) {
-    benchmark::RegisterBenchmark("BuildHSIdx", BM_BuildHSIndex, parser_filename, out_dir)
-        ->RangeMultiplier(2)
-        ->Range(FLAGS_min_m, FLAGS_max_m);
-  }
+  benchmark::RegisterBenchmark("H-Index", BM_BuildHSIndex, parser_filename, out_dir)
+      ->RangeMultiplier(2)
+      ->Range(FLAGS_min_m, FLAGS_max_m);
 
   benchmark::Initialize(&argc, argv);
   benchmark::RunSpecifiedBenchmarks();

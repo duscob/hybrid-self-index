@@ -78,6 +78,8 @@ endif ()
 if (HSI_ENABLE_BENCHMARKS)
     set(benchmark_LIBS ${LIBS})
 
+    include(ConfigSRIBenchmark)
+
     find_package(benchmark 1.6)
     if (NOT benchmark_FOUND)
         include(ConfigGBenchmark)

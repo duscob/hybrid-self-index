@@ -11,115 +11,51 @@
 
 #include <hsi/HybridSelfIndex.h>
 
+#include <bm_locate.h>
+
 DEFINE_string(patterns, "", "Patterns file. (MANDATORY)");
 DEFINE_string(data_dir, "./", "Data directory.");
 DEFINE_string(data_name, "data", "Data file basename.");
-DEFINE_bool(print_result, false, "Execute benchmark that print results per index.");
+
 DEFINE_int32(min_m, 4, "Minimum parameter M for HSIndex.");
 DEFINE_int32(max_m, 32, "Maximum parameter M for HSIndex.");
 
-void SetupDefaultCounters(benchmark::State &t_state) {
-  t_state.counters["Collection_Size(bytes)"] = 0;
-  t_state.counters["Size(bytes)"] = 0;
-  t_state.counters["Bits_x_Symbol"] = 0;
-  t_state.counters["Patterns"] = 0;
-  t_state.counters["Time_x_Pattern"] = 0;
-  t_state.counters["Occurrences"] = 0;
-  t_state.counters["Time_x_Occurrence"] = 0;
-}
+DEFINE_bool(report_stats, false, "Report statistics for benchmark (mean, median, ...).");
+DEFINE_int32(reps, 10, "Repetitions for the locate query benchmark.");
+DEFINE_double(min_time, 0, "Minimum time (seconds) for the locate query micro benchmark.");
 
-// Benchmark Warm-up
-static void BM_WarmUp(benchmark::State &t_state) {
-  for (auto _ : t_state) {
-    std::vector<int> empty_vector(1000000, 0);
+DEFINE_bool(print_result, false, "Execute benchmark that print results per index.");
+
+class Factory {
+ public:
+  explicit Factory(std::string t_idx_dir) : idx_dir_{std::move(t_idx_dir)} {}
+
+  struct Index {
+    std::shared_ptr<hsi::HybridSelfIndex> idx;
+    std::size_t size = 0;
+  };
+
+  Index make(std::size_t t_m) {
+    auto it = indexes_.find(t_m);
+    if (it != indexes_.end()) {
+      return it->second;
+    }
+
+    Index index;
+    auto idx_dir = idx_dir_ + std::to_string(t_m) + "_";
+    index.idx = std::make_shared<hsi::HybridSelfIndex>(idx_dir.c_str());
+    index.size = index.idx->sizeDS;
+
+    indexes_[t_m] = index;
+
+    return index;
   }
 
-  SetupDefaultCounters(t_state);
-}
-BENCHMARK(BM_WarmUp);
+ private:
+  std::string idx_dir_;
 
-auto BM_QueryLocate =
-    [](benchmark::State &t_state, const auto &t_idx_dir, const auto &t_patterns, auto t_seq_size) {
-      std::size_t m = t_state.range(0); // Sampling size
-      auto idx_dir = t_idx_dir + std::to_string(m) + "_";
-      hsi::HybridSelfIndex idx(idx_dir.c_str());
-
-      std::size_t total_occs = 0;
-
-      for (auto _ : t_state) {
-        total_occs = 0;
-        for (const auto &pattern : t_patterns) {
-          ulong n_occs;
-          ulong *occs = nullptr;
-          idx.locate((uchar *) pattern.c_str(), pattern.size(), &n_occs, &occs);
-
-          total_occs += n_occs;
-          delete[] occs;
-        }
-      }
-
-      auto idx_size = idx.sizeDS;
-      SetupDefaultCounters(t_state);
-      t_state.counters["Collection_Size(bytes)"] = t_seq_size;
-      t_state.counters["Size(bytes)"] = idx_size;
-      t_state.counters["Bits_x_Symbol"] = idx_size * 8.0 / t_seq_size;
-      t_state.counters["Patterns"] = t_patterns.size();
-      t_state.counters["Time_x_Pattern"] = benchmark::Counter(
-          t_patterns.size(), benchmark::Counter::kIsIterationInvariantRate | benchmark::Counter::kInvert);
-      t_state.counters["Occurrences"] = total_occs;
-      t_state.counters["Time_x_Occurrence"] = benchmark::Counter(
-          total_occs, benchmark::Counter::kIsIterationInvariantRate | benchmark::Counter::kInvert);
-    };
-
-auto BM_PrintQueryLocate =
-    [](benchmark::State &t_state,
-       const auto &t_idx_name,
-       const auto &t_idx_dir,
-       const auto &t_patterns,
-       auto t_seq_size) {
-      std::size_t m = t_state.range(0); // Sampling size
-      auto idx_dir = t_idx_dir + std::to_string(m) + "_";
-      hsi::HybridSelfIndex idx(idx_dir.c_str());
-
-      std::string idx_name = t_idx_name;
-      replace(idx_name.begin(), idx_name.end(), '/', '_');
-      std::string output_filename = "result-" + idx_name + "_" + std::to_string(m) + ".txt";
-
-      std::size_t total_occs = 0;
-
-      for (auto _ : t_state) {
-        std::ofstream out(output_filename);
-        total_occs = 0;
-        for (const auto &pattern : t_patterns) {
-          out << pattern << std::endl;
-
-          ulong n_occs;
-          ulong *occs = nullptr;
-          idx.locate((uchar *) pattern.c_str(), pattern.size(), &n_occs, &occs);
-
-          total_occs += n_occs;
-
-          std::sort(occs, occs + n_occs);
-          for (int i = 0; i < n_occs; ++i) {
-            out << "  " << occs[i] << std::endl;
-          }
-
-          delete[] occs;
-        }
-      }
-
-      auto idx_size = idx.sizeDS;
-      SetupDefaultCounters(t_state);
-      t_state.counters["Collection_Size(bytes)"] = t_seq_size;
-      t_state.counters["Size(bytes)"] = idx_size;
-      t_state.counters["Bits_x_Symbol"] = idx_size * 8.0 / t_seq_size;
-      t_state.counters["Patterns"] = t_patterns.size();
-      t_state.counters["Time_x_Pattern"] = benchmark::Counter(
-          t_patterns.size(), benchmark::Counter::kIsIterationInvariantRate | benchmark::Counter::kInvert);
-      t_state.counters["Occurrences"] = total_occs;
-      t_state.counters["Time_x_Occurrence"] = benchmark::Counter(
-          total_occs, benchmark::Counter::kIsIterationInvariantRate | benchmark::Counter::kInvert);
-    };
+  std::map<std::size_t, Index> indexes_;
+};
 
 long filesize(const std::string &t_filename);
 
@@ -133,41 +69,39 @@ int main(int argc, char **argv) {
   }
 
   // Query patterns
-  std::vector<std::string> patterns;
-  {
-    std::ifstream pattern_file(FLAGS_patterns.c_str(), std::ios_base::binary);
-    if (!pattern_file) {
-      std::cerr << "ERROR: Failed to open patterns file!" << std::endl;
-      return 3;
-    }
-
-    std::string buf;
-    while (std::getline(pattern_file, buf)) {
-      if (buf.empty())
-        continue;
-
-      patterns.emplace_back(buf);
-    }
-    pattern_file.close();
-  }
+  auto patterns = ReadPatterns(FLAGS_patterns);
 
   // Indexes
-  std::string idx_dir = FLAGS_data_dir + "/";
+  auto factory = std::make_shared<Factory>(FLAGS_data_dir + "/");
+  auto n = filesize(FLAGS_data_dir + "/" + FLAGS_data_name);
 
-  auto coll_size = filesize(FLAGS_data_dir + "/" + FLAGS_data_name);
+  // Index builder
+  auto make_index = [factory](const auto &tt_state) {
+    auto idx = factory->make(tt_state.range(0));
 
-  std::string index_name = "hsi";
-  benchmark::RegisterBenchmark(index_name.c_str(), BM_QueryLocate, idx_dir, patterns, coll_size)
-      ->RangeMultiplier(2)
-      ->Range(FLAGS_min_m, FLAGS_max_m);
+    auto locate = [idx](auto ttt_pattern) {
+      ulong n_occs;
+      ulong *occs_raw = nullptr;
+      idx.idx->locate((uchar *) ttt_pattern.c_str(), ttt_pattern.size(), &n_occs, &occs_raw);
 
-  std::string print_bm_prefix = "Print-";
-  if (FLAGS_print_result) {
-    auto print_bm_name = print_bm_prefix + index_name;
-    benchmark::RegisterBenchmark(
-        print_bm_name.c_str(), BM_PrintQueryLocate, index_name, idx_dir, patterns, coll_size)
-        ->RangeMultiplier(2)
-        ->Range(FLAGS_min_m, FLAGS_max_m);
+      std::vector<std::size_t> occs;
+      occs.reserve(n_occs);
+      std::copy(occs_raw, occs_raw + n_occs, std::back_inserter(occs));
+
+      delete[] occs_raw;
+      return occs;
+    };
+
+    return std::make_pair(locate, idx.size);
+  };
+
+  LocateBenchmarkConfig locate_bm_config{FLAGS_report_stats, FLAGS_reps, FLAGS_min_time, FLAGS_print_result};
+  // Benchmarks
+  const std::string name = "H-Index";
+  auto bms = RegisterLocateBenchmarks(name, make_index, patterns, n, locate_bm_config, true);
+  // Index with sampling
+  for (auto &bm : bms) {
+    bm.second->RangeMultiplier(2)->Range(FLAGS_min_m, FLAGS_max_m);
   }
 
   benchmark::Initialize(&argc, argv);

@@ -116,7 +116,7 @@ auto BM_BuildHSIndex = [](benchmark::State &t_state, const auto &t_parser_filena
 
   auto out_dir = t_out_dir + std::to_string(m) + "_";
   std::string hsi_filename = "selfHI.hsi";
-  if (file_exists(t_out_dir + hsi_filename)) {
+  if (file_exists(out_dir + hsi_filename)) {
     t_state.SkipWithMessage("Previously build!");
     return;
   }

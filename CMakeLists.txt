@@ -77,8 +77,7 @@ if (HSI_ENABLE_BENCHMARKS)
 
     include(ConfigSRIBenchmark)
 
-    find_package(benchmark 1.6)
-    if (NOT benchmark_FOUND)
+    if (NOT TARGET benchmark)
         include(ConfigGBenchmark)
     endif ()
     list(APPEND benchmark_LIBS benchmark::benchmark benchmark::benchmark_main)

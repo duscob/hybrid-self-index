@@ -17,7 +17,7 @@ include(ConfigSafeGuards)
 
 
 #Global Setup
-set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD 17)
 
 #TODO Verify these compilation flags
 set(CMAKE_CXX_FLAGS_DEBUG "-O0 -ggdb -g")
@@ -33,11 +33,8 @@ if (NOT RMQRMM_LIB)
 endif ()
 list(APPEND LIBS ${RMQRMM_LIB})
 
-find_package(sdsl 2.1.1 EXACT)
-if (NOT sdsl_FOUND)
-    include(ConfigSDSL)
-endif ()
-list(APPEND LIBS sdsl divsufsort divsufsort64)
+include(ConfigSDSL)
+list(APPEND LIBS sdsl)
 
 # Set common include folder for module
 set(COMMON_INCLUDES

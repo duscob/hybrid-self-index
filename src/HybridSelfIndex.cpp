@@ -3007,7 +3007,7 @@ HybridSelfIndex::~HybridSelfIndex() {
 	delete [] SGCPFT;
 
 	decltype(BL_il) emptyBL;
-	BL_il.swap(emptyBL);
+	BL_il = std::move(emptyBL);
 
 	if(nG){
 		delete [] X;
@@ -3022,11 +3022,11 @@ HybridSelfIndex::~HybridSelfIndex() {
 
 	if (nFT){
 		decltype(FMI) emptyFMI;
-		FMI.swap(emptyFMI);
+		FMI = std::move(emptyFMI);
 	}
 	if (CREATE_FMI_TEST){
 		decltype(FMI_TEST) emptyFMITEST;
-		FMI_TEST.swap(emptyFMITEST);
+		FMI_TEST = std::move(emptyFMITEST);
 	}
 }
 

@@ -181,6 +181,13 @@ class wt_fbb {
       init(text, text_length);
     }
 
+    // Constructor from a range of symbols, as sdsl 3's csa_wt builds its wavelet tree
+    template<typename t_it>
+    wt_fbb(t_it begin, t_it end, std::string /*tmp_dir*/) {
+      std::vector<std::uint8_t> text(begin, end);
+      init(text.data(), text.size());
+    }
+
   private:
     static void compute_symbol_freq(
         const std::uint8_t *text,

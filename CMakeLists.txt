@@ -82,8 +82,10 @@ if (HSI_ENABLE_BENCHMARKS)
     endif ()
     list(APPEND benchmark_LIBS benchmark::benchmark benchmark::benchmark_main)
 
-    find_library(GFLAGS_LIB gflags REQUIRED)
-    list(APPEND benchmark_LIBS ${GFLAGS_LIB})
+    if (NOT TARGET gflags)
+        include(ConfigGFlags)
+    endif ()
+    list(APPEND benchmark_LIBS gflags::gflags)
     find_package(Threads)
     list(APPEND benchmark_LIBS ${CMAKE_THREAD_LIBS_INIT})
 

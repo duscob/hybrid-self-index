@@ -1,26 +1,21 @@
-# Adapted from https://github.com/Crascit/DownloadProject/blob/master/CMakeLists.txt
-#
-# CAVEAT: use DownloadProject.cmake
-#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-#
-if (CMAKE_VERSION VERSION_LESS 3.2)
-    set(UPDATE_DISCONNECTED_IF_AVAILABLE "")
-else ()
-    set(UPDATE_DISCONNECTED_IF_AVAILABLE "UPDATE_DISCONNECTED 1")
-endif ()
+set(ExternalProjectName rmqrmm)
 
-include(DownloadProject)
-download_project(PROJ rmqrmm
+include(FetchContent)
+FetchContent_Declare(
+        ${ExternalProjectName}
         GIT_REPOSITORY https://github.com/duscob/rmq.git
         GIT_TAG master
-        ${UPDATE_DISCONNECTED_IF_AVAILABLE})
-
+)
 
 set(rmqrmm_build_tools OFF CACHE BOOL "")
 set(rmqrmm_build_tests OFF CACHE BOOL "")
 set(rmqrmm_build_benchmarks OFF CACHE BOOL "")
 set(rmqrmm_install OFF CACHE BOOL "")
 
-add_subdirectory(${rmqrmm_SOURCE_DIR} ${rmqrmm_BINARY_DIR} EXCLUDE_FROM_ALL)
+# rmq declares cmake_minimum_required(VERSION 3.0), which CMake 4 rejects
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+FetchContent_MakeAvailable(${ExternalProjectName})
+unset(CMAKE_POLICY_VERSION_MINIMUM)
 
-include_directories("${rmqrmm_SOURCE_DIR}/include")
+FetchContent_GetProperties(${ExternalProjectName})
+include_directories(${${ExternalProjectName}_SOURCE_DIR}/include)

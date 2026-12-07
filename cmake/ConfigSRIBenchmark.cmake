@@ -1,20 +1,23 @@
-# Adapted from https://github.com/Crascit/DownloadProject/blob/master/CMakeLists.txt
-#
-# CAVEAT: use DownloadProject.cmake
-#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-#
-if (CMAKE_VERSION VERSION_LESS 3.2)
-    set(UPDATE_DISCONNECTED_IF_AVAILABLE "")
-else ()
-    set(UPDATE_DISCONNECTED_IF_AVAILABLE "UPDATE_DISCONNECTED 1")
-endif ()
-
 set(ExternalProjectName sr-index)
 
-include(DownloadProject)
-download_project(PROJ ${ExternalProjectName}
+include(FetchContent)
+FetchContent_Declare(
+        ${ExternalProjectName}
         GIT_REPOSITORY https://github.com/duscob/sr-index.git
         GIT_TAG main
-        ${UPDATE_DISCONNECTED_IF_AVAILABLE})
+        FIND_PACKAGE_ARGS
+)
 
-include_directories("${${ExternalProjectName}_SOURCE_DIR}/benchmark")
+set(SR-INDEX_ENABLE_TESTS OFF CACHE BOOL "")
+set(SR-INDEX_ENABLE_TOOLS OFF CACHE BOOL "")
+set(SR-INDEX_ENABLE_BENCHMARKS OFF CACHE BOOL "")
+#set(SR-INDEX_INSTALL OFF CACHE BOOL "")
+
+FetchContent_MakeAvailable(${ExternalProjectName})
+
+FetchContent_GetProperties(${ExternalProjectName})
+include_directories(${${ExternalProjectName}_SOURCE_DIR}/include)
+include_directories(${${ExternalProjectName}_SOURCE_DIR}/benchmark)
+
+FetchContent_MakeAvailable(json)
+include_directories(${json_SOURCE_DIR}/single_include)
